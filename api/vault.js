@@ -14,7 +14,6 @@ const MONGODB_URI = process.env.MONGODB_URI;
 const MONGODB_DB = process.env.MONGODB_DB || "raveyns_club";
 
 const USER_AGENT_BOTS = /discordbot|twitterbot|slackbot|facebookexternalhit|whatsapp|telegrambot/i;
-const userAgent = req.headers["user-agent"] || "";
 
 const ALLOWED_CATEGORIES = new Set(["demo", "snippet", "teaser"]);
 const ALLOWED_EMOJIS = new Set(["🔥", "💜", "🤯", "😭", "✨", "🔁"]);
@@ -123,25 +122,26 @@ export default async function handler(req, res) {
     const db = await getDatabase();
     const vaultItems = db.collection("vault_items");
     const vaultChunks = db.collection("vault_chunks");
+    const userAgent = req.headers["user-agent"] || "";
 
     if (req.method === "GET" && req.query.postId && USER_AGENT_BOTS.test(userAgent)) {
-  const post = await vaultItems.findOne({ _id: new ObjectId(req.query.postId) });
-  if (!post) return res.status(404).send("Post not found");
+      const post = await vaultItems.findOne({ _id: new ObjectId(req.query.postId) });
+      if (!post) return res.status(404).send("Post not found");
 
-  return res.status(200).send(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta property="og:title" content="${post.title}" />
-        <meta property="og:description" content="${post.caption || 'Unreleased drop'}" />
-        <meta property="og:image" content="https://yourdomain.com/previews/${post._id}.jpg" />
-        <meta property="og:video" content="https://yourdomain.com/api/vault?stream=${post._id}" />
-        <meta property="og:video:type" content="video/mp4" />
-      </head>
-      <body><h1>${post.title}</h1></body>
-    </html>
-  `);
-}
+      return res.status(200).send(`
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <meta property="og:title" content="${post.title}" />
+            <meta property="og:description" content="${post.caption || 'Unreleased drop'}" />
+            <meta property="og:image" content="https://yourdomain.com/previews/${post._id}.jpg" />
+            <meta property="og:video" content="https://yourdomain.com/api/vault?stream=${post._id}" />
+            <meta property="og:video:type" content="video/mp4" />
+          </head>
+          <body><h1>${post.title}</h1></body>
+        </html>
+      `);
+    }
 
     // ------------------------------------------------------------------------
     // GET /api/vault — Stream a video OR list all ready Club Archive items
