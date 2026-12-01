@@ -405,6 +405,7 @@ async function fetchVaultItems() {
 
     vaultItems = Array.isArray(data.items) ? data.items : [];
     renderVaultItems();
+    window.dispatchEvent(new CustomEvent("raveyns:vault-loaded"));
   } catch (err) {
     const errorMsg = typeof err.message === "string" ? err.message : "Could not load Club Archive.";
     setVaultError(errorMsg);
@@ -749,6 +750,19 @@ export function initVault() {
       if (getCurrentMember()) fetchVaultItems();
     }
   });
+
+  const pathParts = window.location.pathname.split("/");
+  if (pathParts[1] === "post" && pathParts[2]) {
+    const sharedPostId = pathParts[2];
+    // Wait for items to load, then find and highlight the video
+    window.addEventListener("raveyns:vault-loaded", () => {
+      const card = document.querySelector(`[data-reactions-bar="${sharedPostId}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("ring-2", "ring-fuchsia-400");
+      }
+    }, { once: true });
+  }
 }
 
 // Auto-boot Vault when loaded directly via <script type="module" src="./js/vault.js">
