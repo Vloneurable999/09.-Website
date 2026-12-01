@@ -1,9 +1,6 @@
 /**
  * ============================================================================
  * js/vault.js — MEMBERS-ONLY VAULT & ARTIST STUDIO UPLOADER
- * - Artist-only upload panel (demos, snippets, teasers as video files)
- * - Chunked uploads to stay safely under Vercel's 4.5 MB request limit
- * - Members-only video feed with category filters & toggleable emoji reactions
  * ============================================================================
  */
 import * as config from "./config.js";
@@ -11,8 +8,8 @@ import { showToast } from "./ui.js";
 
 const VAULT_API_URL = config.VAULT_API_URL || "/api/vault";
 const STORAGE_KEY = "raveyns_club_member";
-const CHUNK_SIZE_BYTES = 1536 * 1024; // 1.5 MB raw -> ~2 MB base64 per chunk
-const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB max
+const CHUNK_SIZE_BYTES = 1536 * 1024;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const EMOJI_LIST = ["🔥", "💜", "🤯", "😭", "✨", "🔁"];
 
 const CATEGORY_STYLES = {
@@ -34,12 +31,10 @@ let vaultInitialized = false;
 let cachedMember = null;
 let vaultItems = [];
 let activeCategory = "all";
+let activePostId = null;
 let isUploading = false;
 let pendingDeleteId = null;
 
-/**
- * Safely escapes HTML entities.
- */
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, "&amp;")
@@ -49,9 +44,6 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-/**
- * Reads the currently signed-in member from shared state or localStorage.
- */
 function getCurrentMember() {
   if (cachedMember && cachedMember.handle && cachedMember.memberId) {
     return cachedMember;
@@ -77,10 +69,6 @@ function getCurrentMember() {
   }
 }
 
-/**
- * Determines whether the current member is raveyn (artist/admin) and allowed
- * to see the private Studio Upload Panel.
- */
 function isArtistUser(member) {
   if (!member) return false;
   if (typeof config.getMemberBadges === "function") {
@@ -100,27 +88,18 @@ function isArtistUser(member) {
   );
 }
 
-/**
- * Formats byte count into a readable MB string.
- */
 function formatFileSize(bytes) {
   if (!bytes) return "";
   const mb = bytes / (1024 * 1024);
   return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
 }
 
-/**
- * Formats a timestamp into a clean short date.
- */
 function formatDate(isoString) {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-/**
- * Converts a Blob chunk into a raw base64 string.
- */
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -134,9 +113,6 @@ function blobToBase64(blob) {
   });
 }
 
-/**
- * Shows or clears an inline error banner inside the Vault section.
- */
 function setVaultError(message = "") {
   const box = document.getElementById("vaultError");
   if (!box) return;
@@ -149,9 +125,6 @@ function setVaultError(message = "") {
   }
 }
 
-/**
- * Shows or clears an inline error inside the Artist Upload Panel.
- */
 function setUploadError(message = "") {
   const box = document.getElementById("vaultUploadError");
   if (!box) return;
@@ -165,8 +138,37 @@ function setUploadError(message = "") {
 }
 
 /**
- * Toggles the Locked View, Members Vault View, and Artist-Only Studio Panel.
+ * Extracts post ID from URL hashes like "#archive/post/<id>"
  */
+function parsePostIdFromHash() {
+  const match = window.location.hash.match(/^#archive\/post\/([a-f0-9]+)/i);
+  return match ? match[1] : null;
+}
+
+/**
+ * Opens a single post in solo view and updates the URL hash
+ */
+function openSoloPost(postId) {
+  activePostId = postId;
+  const targetHash = `#archive/post/${postId}`;
+  if (window.location.hash !== targetHash) {
+    window.history.pushState(null, "", targetHash);
+  }
+  renderVaultItems();
+  document.getElementById("vault")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/**
+ * Exits solo view back to the full Archive feed
+ */
+function exitSoloPost() {
+  activePostId = null;
+  if (window.location.hash !== "#archive") {
+    window.history.pushState(null, "", "#archive");
+  }
+  renderVaultItems();
+}
+
 function syncVaultAuthUI(explicitMember) {
   if (explicitMember !== undefined) {
     cachedMember = explicitMember || null;
@@ -193,9 +195,6 @@ function syncVaultAuthUI(explicitMember) {
   }
 }
 
-/**
- * Updates active styling on the Vault category filter pills.
- */
 function updateFilterButtons() {
   document.querySelectorAll("[data-vault-filter]").forEach((btn) => {
     const isSelected = btn.getAttribute("data-vault-filter") === activeCategory;
@@ -209,9 +208,6 @@ function updateFilterButtons() {
   });
 }
 
-/**
- * Builds the authenticated video stream URL for a vault item.
- */
 function buildStreamUrl(vaultId, member) {
   const params = new URLSearchParams({
     stream: vaultId,
@@ -220,9 +216,6 @@ function buildStreamUrl(vaultId, member) {
   return `${VAULT_API_URL}?${params.toString()}`;
 }
 
-/**
- * Generates the inner HTML for an item's emoji reaction bar.
- */
 function buildReactionsHtml(item) {
   return EMOJI_LIST.map((emoji) => {
     const info = item.reactions?.[emoji] || { count: 0, reacted: false };
@@ -244,10 +237,6 @@ function buildReactionsHtml(item) {
   }).join("");
 }
 
-/**
- * Updates only the reaction buttons on a single card so the <video> element
- * is never re-rendered, paused, or reloaded when reacting.
- */
 function updateCardReactionsInPlace(updatedItem) {
   const bar = document.querySelector(`[data-reactions-bar="${updatedItem.id}"]`);
   if (bar) {
@@ -257,9 +246,6 @@ function updateCardReactionsInPlace(updatedItem) {
   }
 }
 
-/**
- * Renders the list of vault video cards and their emoji reaction bars.
- */
 function renderVaultItems() {
   const grid = document.getElementById("vaultGrid");
   if (!grid) return;
@@ -271,27 +257,47 @@ function renderVaultItems() {
   }
 
   const canManage = isArtistUser(member);
-  const filtered =
-    activeCategory === "all"
-      ? vaultItems
-      : vaultItems.filter((item) => item.category === activeCategory);
+
+  // Filter down to a single post if in solo view, otherwise apply category filter
+  let filtered = vaultItems;
+  if (activePostId) {
+    filtered = vaultItems.filter((item) => item.id === activePostId);
+  } else if (activeCategory !== "all") {
+    filtered = vaultItems.filter((item) => item.category === activeCategory);
+  }
+
+  const soloHeaderHtml = activePostId
+    ? `
+      <div class="col-span-full flex items-center justify-between gap-3 pb-1">
+        <button
+          type="button"
+          data-exit-solo="true"
+          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-mono bg-white/[0.05] border border-white/15 text-zinc-200 hover:bg-white/[0.1] hover:border-fuchsia-400/40 transition-all cursor-pointer"
+        >
+          ← Back to All Drops
+        </button>
+        <span class="text-[11px] font-mono text-fuchsia-300/80 uppercase tracking-wider">Solo Post View</span>
+      </div>
+    `
+    : "";
 
   if (!filtered.length) {
     grid.innerHTML = `
+      ${soloHeaderHtml}
       <div class="col-span-full rounded-3xl bg-white/[0.02] border border-white/10 py-12 px-6 text-center">
         <span class="text-2xl text-fuchsia-400/80">✦</span>
         <p class="mt-2 text-sm font-medium text-zinc-200">
-          ${activeCategory === "all" ? "The archive is quiet right now" : `No ${activeCategory}s uploaded yet`}
+          ${activePostId ? "Post not found" : activeCategory === "all" ? "The archive is quiet right now" : `No ${activeCategory}s uploaded yet`}
         </p>
         <p class="mt-1 text-xs text-zinc-500">
-          ${canManage ? "Use your Artist Studio panel above to drop a new demo, snippet, or teaser." : "Check back soon for unreleased demos, snippets, and teasers from raveyn."}
+          ${activePostId ? "This drop may have been removed or the link is invalid." : canManage ? "Use your Artist Studio panel above to drop a new demo, snippet, or teaser." : "Check back soon for unreleased demos, snippets, and teasers from raveyn."}
         </p>
       </div>
     `;
     return;
   }
 
-  grid.innerHTML = filtered
+  const cardsHtml = filtered
     .map((item) => {
       const cat = CATEGORY_STYLES[item.category] || CATEGORY_STYLES.demo;
       const streamUrl = buildStreamUrl(item.id, member);
@@ -328,18 +334,25 @@ function renderVaultItems() {
         `
         : "";
 
+      const soloCardClasses = activePostId
+        ? "col-span-full ring-1 ring-fuchsia-400/40"
+        : "cursor-pointer";
+
       return `
-        <article class="relative overflow-hidden rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 hover:border-fuchsia-400/35 transition-colors flex flex-col">
+        <article
+          data-vault-card="${item.id}"
+          class="relative overflow-hidden rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 hover:border-fuchsia-400/35 transition-colors flex flex-col ${soloCardClasses}"
+        >
           <div class="p-4 pb-3 flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap mb-1.5">
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase tracking-wider border ${cat.badgeClass}">${cat.label}</span>
                 <span class="font-mono text-[10px] text-zinc-500">${dateLabel}${sizeLabel ? ` · ${sizeLabel}` : ""}</span>
               </div>
-              <h3 class="text-base font-bold text-white truncate">${safeTitle}</h3>
+              <h3 class="text-base font-bold text-white truncate hover:text-fuchsia-300 transition-colors">${safeTitle}</h3>
               ${safeCaption ? `<p class="mt-1 text-xs text-zinc-400 leading-relaxed">${safeCaption}</p>` : ""}
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
               ${shareBtnHtml}
               ${deleteBtnHtml}
             </div>
@@ -352,7 +365,7 @@ function renderVaultItems() {
                 controls
                 playsinline
                 preload="metadata"
-                class="w-full max-h-80 object-contain bg-black"
+                class="w-full ${activePostId ? "max-h-[32rem]" : "max-h-80"} object-contain bg-black"
                 src="${streamUrl}"
               ></video>
             </div>
@@ -366,11 +379,10 @@ function renderVaultItems() {
       `;
     })
     .join("");
+
+  grid.innerHTML = soloHeaderHtml + cardsHtml;
 }
 
-/**
- * Fetches all vault items from /api/vault for the logged-in member.
- */
 async function fetchVaultItems() {
   const member = getCurrentMember();
   const grid = document.getElementById("vaultGrid");
@@ -417,9 +429,6 @@ async function fetchVaultItems() {
   }
 }
 
-/**
- * Handles toggling an emoji reaction on a vault item.
- */
 async function handleReactionClick(vaultId, emoji) {
   const member = getCurrentMember();
   if (!member) return;
@@ -450,9 +459,6 @@ async function handleReactionClick(vaultId, emoji) {
   }
 }
 
-/**
- * Handles deleting a vault video (artist only, with two-click inline confirmation).
- */
 async function handleDeleteClick(vaultId) {
   if (pendingDeleteId !== vaultId) {
     pendingDeleteId = vaultId;
@@ -481,16 +487,17 @@ async function handleDeleteClick(vaultId) {
     }
 
     vaultItems = vaultItems.filter((it) => it.id !== vaultId);
-    renderVaultItems();
+    if (activePostId === vaultId) {
+      exitSoloPost();
+    } else {
+      renderVaultItems();
+    }
     showToast("Removed from Club Archive.");
   } catch (err) {
     showToast(err.message || "Delete failed.");
   }
 }
 
-/**
- * Handles chunked video file upload from the Artist-Only Studio Panel.
- */
 async function handleVaultUpload(event) {
   event.preventDefault();
   if (isUploading) return;
@@ -547,7 +554,6 @@ async function handleVaultUpload(event) {
   try {
     const chunkCount = Math.ceil(file.size / CHUNK_SIZE_BYTES);
 
-    // Step 1: Initialize upload session
     const initRes = await fetch(VAULT_API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -571,7 +577,6 @@ async function handleVaultUpload(event) {
 
     const { vaultId } = initData;
 
-    // Step 2: Upload chunks sequentially
     for (let i = 0; i < chunkCount; i++) {
       const start = i * CHUNK_SIZE_BYTES;
       const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
@@ -602,7 +607,6 @@ async function handleVaultUpload(event) {
       }
     }
 
-    // Step 3: Finalize upload
     const completeRes = await fetch(VAULT_API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -626,6 +630,7 @@ async function handleVaultUpload(event) {
     if (fileLabel) fileLabel.textContent = "MP4, WebM, or MOV · up to 50 MB";
 
     vaultItems = [completeData.item, ...vaultItems];
+    activePostId = null;
     activeCategory = "all";
     updateFilterButtons();
     renderVaultItems();
@@ -645,15 +650,13 @@ async function handleVaultUpload(event) {
   }
 }
 
-/**
- * Initializes the Members-Only Vault & Artist Studio Upload Panel.
- */
 export function initVault() {
   if (vaultInitialized) return;
   const section = document.getElementById("vault");
   if (!section) return;
 
   vaultInitialized = true;
+  activePostId = parsePostIdFromHash();
   syncVaultAuthUI();
   updateFilterButtons();
 
@@ -661,10 +664,8 @@ export function initVault() {
     fetchVaultItems();
   }
 
-  // Artist upload form
   document.getElementById("vaultUploadForm")?.addEventListener("submit", handleVaultUpload);
 
-  // Show selected file name & size
   document.getElementById("vaultFileInput")?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     const label = document.getElementById("vaultSelectedFileName");
@@ -675,29 +676,39 @@ export function initVault() {
     }
   });
 
-  // Category filter buttons
+  // Category filter buttons (also exits solo post view if active)
   document.querySelectorAll("[data-vault-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeCategory = btn.getAttribute("data-vault-filter") || "all";
+      if (activePostId) {
+        activePostId = null;
+        window.history.pushState(null, "", "#archive");
+      }
       updateFilterButtons();
       renderVaultItems();
     });
   });
 
-  // Event delegation for share links, emoji reactions & artist delete buttons
+  // Grid click delegation: Back button, Share link, Reactions, Delete, or Solo Card click
   document.getElementById("vaultGrid")?.addEventListener("click", (e) => {
-   const shareBtn = e.target.closest("[data-share-vault]");
+    const exitSoloBtn = e.target.closest("[data-exit-solo]");
+    if (exitSoloBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      exitSoloPost();
+      return;
+    }
+
+    const shareBtn = e.target.closest("[data-share-vault]");
     if (shareBtn) {
       e.preventDefault();
       e.stopPropagation();
       const vaultId = shareBtn.getAttribute("data-share-vault");
-      
-      // Use window.location.origin if hosted live, otherwise fallback to your domain
-      const baseUrl = window.location.origin.startsWith("http") 
-        ? window.location.origin 
+      const baseUrl = window.location.origin.startsWith("http")
+        ? window.location.origin
         : "https://www.raveyns.com";
-        
-      const shareUrl = `${baseUrl}/post/${vaultId}`;
+
+      const shareUrl = `${baseUrl}/#archive/post/${vaultId}`;
       navigator.clipboard.writeText(shareUrl);
       showToast("Share link copied!");
       return;
@@ -719,16 +730,25 @@ export function initVault() {
       e.stopPropagation();
       const vaultId = deleteBtn.getAttribute("data-delete-vault");
       if (vaultId) handleDeleteClick(vaultId);
+      return;
+    }
+
+    // Ignore clicks directly on the video player so playback controls work normally
+    if (e.target.closest("video")) return;
+
+    // Clicking anywhere else on a post card opens solo view
+    const card = e.target.closest("[data-vault-card]");
+    if (card && !activePostId) {
+      const vaultId = card.getAttribute("data-vault-card");
+      if (vaultId) openSoloPost(vaultId);
     }
   });
 
-  // Refresh button
   document.getElementById("vaultRefreshBtn")?.addEventListener("click", async () => {
     await fetchVaultItems();
     showToast("Club Archive refreshed!");
   });
 
-  // Sync automatically whenever auth state changes
   window.addEventListener("raveyns:auth-changed", (event) => {
     syncVaultAuthUI(event.detail?.member ?? null);
     if (getCurrentMember()) {
@@ -739,13 +759,22 @@ export function initVault() {
     }
   });
 
-  // Refresh archive when navigating onto the dedicated Archive page
   window.addEventListener("raveyns:view-changed", (event) => {
     if (event.detail?.view === "archive" || event.detail?.view === "vault") {
+      activePostId = parsePostIdFromHash();
       syncVaultAuthUI();
       if (getCurrentMember()) {
         fetchVaultItems();
       }
+    }
+  });
+
+  // Handle browser back/forward button navigation between #archive and #archive/post/<id>
+  window.addEventListener("hashchange", () => {
+    const newPostId = parsePostIdFromHash();
+    if (newPostId !== activePostId) {
+      activePostId = newPostId;
+      renderVaultItems();
     }
   });
 
@@ -756,22 +785,8 @@ export function initVault() {
       if (getCurrentMember()) fetchVaultItems();
     }
   });
-
-  const pathParts = window.location.pathname.split("/");
-  if (pathParts[1] === "post" && pathParts[2]) {
-    const sharedPostId = pathParts[2];
-    // Wait for items to load, then find and highlight the video
-    window.addEventListener("raveyns:vault-loaded", () => {
-      const card = document.querySelector(`[data-reactions-bar="${sharedPostId}"]`);
-      if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
-        card.classList.add("ring-2", "ring-fuchsia-400");
-      }
-    }, { once: true });
-  }
 }
 
-// Auto-boot Vault when loaded directly via <script type="module" src="./js/vault.js">
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initVault);
 } else {
