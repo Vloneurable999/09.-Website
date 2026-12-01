@@ -53,12 +53,12 @@ function escapeHtml(str) {
  * Reads the currently signed-in member from shared state or localStorage.
  */
 function getCurrentMember() {
-  if (cachedMember && cachedMember.handle && (cachedMember.memberId)) {
+  if (cachedMember && cachedMember.handle && cachedMember.memberId) {
     return cachedMember;
   }
 
   const shared = window.__raveynsCurrentMember;
-  if (shared && shared.handle && (shared.memberId)) {
+  if (shared && shared.handle && shared.memberId) {
     cachedMember = shared;
     return cachedMember;
   }
@@ -67,7 +67,7 @@ function getCurrentMember() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !parsed.handle || (!parsed.memberId)) {
+    if (!parsed || typeof parsed !== "object" || !parsed.handle || !parsed.memberId) {
       return null;
     }
     cachedMember = parsed;
@@ -215,7 +215,7 @@ function updateFilterButtons() {
 function buildStreamUrl(vaultId, member) {
   const params = new URLSearchParams({
     stream: vaultId,
-    memberId: member.memberId || ""
+    memberId: member.memberId || "",
   });
   return `${VAULT_API_URL}?${params.toString()}`;
 }
@@ -303,14 +303,14 @@ function renderVaultItems() {
       const reactionsHtml = buildReactionsHtml(item);
 
       const shareBtnHtml = `
-  <button
-    type="button"
-    onClick="navigator.clipboard.writeText('https://yourdomain.com/post/${item.id}'); showToast('Share link copied!');"
-    class="px-2.5 py-1 rounded-lg text-[10px] font-mono border bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white"
-  >
-  Copy Link
-  </button>
-`;
+        <button
+          type="button"
+          data-share-vault="${item.id}"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-mono border bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white cursor-pointer"
+        >
+          Copy Link
+        </button>
+      `;
 
       const deleteBtnHtml = canManage
         ? `
@@ -339,7 +339,10 @@ function renderVaultItems() {
               <h3 class="text-base font-bold text-white truncate">${safeTitle}</h3>
               ${safeCaption ? `<p class="mt-1 text-xs text-zinc-400 leading-relaxed">${safeCaption}</p>` : ""}
             </div>
-            ${deleteBtnHtml}
+            <div class="flex items-center gap-1.5">
+              ${shareBtnHtml}
+              ${deleteBtnHtml}
+            </div>
           </div>
 
           <!-- Video Player -->
@@ -376,7 +379,7 @@ async function fetchVaultItems() {
   setVaultError("");
   try {
     const params = new URLSearchParams({
-      memberId: member.memberId || ""
+      memberId: member.memberId || "",
     });
     const response = await fetch(`${VAULT_API_URL}?${params.toString()}`, {
       method: "GET",
@@ -428,7 +431,7 @@ async function handleReactionClick(vaultId, emoji) {
         action: "react",
         memberId: member.memberId,
         vaultId,
-        emoji
+        emoji,
       }),
     });
 
@@ -467,7 +470,7 @@ async function handleDeleteClick(vaultId) {
       body: JSON.stringify({
         action: "delete",
         memberId: member.memberId || "",
-        vaultId
+        vaultId,
       }),
     });
 
@@ -582,7 +585,7 @@ async function handleVaultUpload(event) {
           memberId: member.memberId,
           vaultId,
           index: i,
-          dataBase64
+          dataBase64,
         }),
       });
 
@@ -680,8 +683,19 @@ export function initVault() {
     });
   });
 
-  // Event delegation for emoji reactions & artist delete buttons
+  // Event delegation for share links, emoji reactions & artist delete buttons
   document.getElementById("vaultGrid")?.addEventListener("click", (e) => {
+    const shareBtn = e.target.closest("[data-share-vault]");
+    if (shareBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const vaultId = shareBtn.getAttribute("data-share-vault");
+      const shareUrl = `${window.location.origin}/post/${vaultId}`;
+      navigator.clipboard.writeText(shareUrl);
+      showToast("Share link copied!");
+      return;
+    }
+
     const reactBtn = e.target.closest("[data-react-id]");
     if (reactBtn) {
       e.preventDefault();
