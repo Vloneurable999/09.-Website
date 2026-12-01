@@ -53,12 +53,12 @@ function escapeHtml(str) {
  * Reads the currently signed-in member from shared state or localStorage.
  */
 function getCurrentMember() {
-  if (cachedMember && cachedMember.handle && (cachedMember.memberId || cachedMember.email)) {
+  if (cachedMember && cachedMember.handle && (cachedMember.memberId)) {
     return cachedMember;
   }
 
   const shared = window.__raveynsCurrentMember;
-  if (shared && shared.handle && (shared.memberId || shared.email)) {
+  if (shared && shared.handle && (shared.memberId)) {
     cachedMember = shared;
     return cachedMember;
   }
@@ -67,7 +67,7 @@ function getCurrentMember() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !parsed.handle || (!parsed.memberId && !parsed.email)) {
+    if (!parsed || typeof parsed !== "object" || !parsed.handle || (!parsed.memberId)) {
       return null;
     }
     cachedMember = parsed;
@@ -215,8 +215,7 @@ function updateFilterButtons() {
 function buildStreamUrl(vaultId, member) {
   const params = new URLSearchParams({
     stream: vaultId,
-    memberId: member.memberId || "",
-    email: member.email || "",
+    memberId: member.memberId || ""
   });
   return `${VAULT_API_URL}?${params.toString()}`;
 }
@@ -377,8 +376,7 @@ async function fetchVaultItems() {
   setVaultError("");
   try {
     const params = new URLSearchParams({
-      memberId: member.memberId || "",
-      email: member.email || "",
+      memberId: member.memberId || ""
     });
     const response = await fetch(`${VAULT_API_URL}?${params.toString()}`, {
       method: "GET",
@@ -428,10 +426,9 @@ async function handleReactionClick(vaultId, emoji) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "react",
-        memberId: member.memberId || "",
-        email: member.email || "",
+        memberId: member.memberId,
         vaultId,
-        emoji,
+        emoji
       }),
     });
 
@@ -470,8 +467,7 @@ async function handleDeleteClick(vaultId) {
       body: JSON.stringify({
         action: "delete",
         memberId: member.memberId || "",
-        email: member.email || "",
-        vaultId,
+        vaultId
       }),
     });
 
@@ -553,8 +549,7 @@ async function handleVaultUpload(event) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "init",
-        memberId: member.memberId || "",
-        email: member.email || "",
+        memberId: member.memberId,
         title,
         category,
         caption,
@@ -584,11 +579,10 @@ async function handleVaultUpload(event) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "chunk",
-          memberId: member.memberId || "",
-          email: member.email || "",
+          memberId: member.memberId,
           vaultId,
           index: i,
-          dataBase64,
+          dataBase64
         }),
       });
 
@@ -610,8 +604,7 @@ async function handleVaultUpload(event) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "complete",
-        memberId: member.memberId || "",
-        email: member.email || "",
+        memberId: member.memberId,
         vaultId,
       }),
     });
