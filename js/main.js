@@ -4,6 +4,41 @@
  * Boots each module independently so an error in one file never blocks others.
  * ============================================================================
  */
+
+/**
+ * Ensures sub-routes like "#archive/post/<id>" activate the Archive view (#vaultPage)
+ * even if the primary router only checks for exact "#archive".
+ */
+function syncArchiveSubroute() {
+  const hash = window.location.hash || "";
+  if (!hash.startsWith("#archive/post/")) return;
+
+  // 1. Click the Archive hotbar link (uses data-nav-view="archive" in index.html)
+  const archiveNav = document.querySelector('[data-nav-view="archive"]');
+  if (archiveNav) {
+    archiveNav.click();
+  }
+
+  // 2. Fallback: explicitly ensure #vaultPage is visible and other views are hidden
+  const vaultPage = document.getElementById("vaultPage");
+  if (vaultPage && vaultPage.classList.contains("hidden")) {
+    ["top", "socialsPage", "chatPage", "signupPage"].forEach((id) => {
+      document.getElementById(id)?.classList.add("hidden");
+    });
+    vaultPage.classList.remove("hidden");
+  }
+
+  // 3. Restore the full #archive/post/<id> hash if the nav click reset it to #archive
+  if (window.location.hash !== hash) {
+    window.history.replaceState(null, "", hash);
+  }
+
+  // 4. Notify vault.js so it fetches/renders the solo post
+  window.dispatchEvent(
+    new CustomEvent("raveyns:view-changed", { detail: { view: "archive" } })
+  );
+}
+
 async function bootApp() {
   const yearEl = document.getElementById("currentYear");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -27,7 +62,7 @@ async function bootApp() {
     console.error("Failed to load ui.js:", error);
   }
 
-  // 3. Load Sign Up / Log In module independently
+  // 3. Load Sign Up / Log In module independently (contains the primary page router)
   try {
     const { initSignup } = await import("./signup.js");
     initSignup();
@@ -50,6 +85,10 @@ async function bootApp() {
   } catch (error) {
     console.error("Failed to load vault.js:", error);
   }
+
+  // 6. Activate Archive view if opened via a shared #archive/post/<id> link
+  syncArchiveSubroute();
+  window.addEventListener("hashchange", syncArchiveSubroute);
 }
 
 if (document.readyState === "loading") {
