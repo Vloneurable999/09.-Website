@@ -303,6 +303,16 @@ function renderVaultItems() {
       const isConfirmingDelete = pendingDeleteId === item.id;
       const reactionsHtml = buildReactionsHtml(item);
 
+      const shareBtnHtml = `
+  <button
+    type="button"
+    onClick="navigator.clipboard.writeText('https://yourdomain.com/post/${item.id}'); showToast('Share link copied!');"
+    class="px-2.5 py-1 rounded-lg text-[10px] font-mono border bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white"
+  >
+  Copy Link
+  </button>
+`;
+
       const deleteBtnHtml = canManage
         ? `
           <button
