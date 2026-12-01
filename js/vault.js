@@ -686,12 +686,18 @@ export function initVault() {
 
   // Event delegation for share links, emoji reactions & artist delete buttons
   document.getElementById("vaultGrid")?.addEventListener("click", (e) => {
-    const shareBtn = e.target.closest("[data-share-vault]");
+   const shareBtn = e.target.closest("[data-share-vault]");
     if (shareBtn) {
       e.preventDefault();
       e.stopPropagation();
       const vaultId = shareBtn.getAttribute("data-share-vault");
-      const shareUrl = `${window.location.origin}/post/${vaultId}`;
+      
+      // Use window.location.origin if hosted live, otherwise fallback to your domain
+      const baseUrl = window.location.origin.startsWith("http") 
+        ? window.location.origin 
+        : "https://www.raveyns.com";
+        
+      const shareUrl = `${baseUrl}/post/${vaultId}`;
       navigator.clipboard.writeText(shareUrl);
       showToast("Share link copied!");
       return;
