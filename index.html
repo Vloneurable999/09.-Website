@@ -39,7 +39,7 @@
   <!-- Google Fonts: Inter (Primary UI) & JetBrains Mono (Subtle Y2K Metadata) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -83,6 +83,33 @@
     /* Collapse unfilled AdSense slots so they don't leave giant empty boxes */
     ins.adsbygoogle[data-ad-status="unfilled"] {
       display: none !important;
+    }
+
+    /* Caution Tape Styling for Merch Coming Soon Overlay */
+    @keyframes cautionScroll {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    .caution-tape-bar {
+      background: repeating-linear-gradient(
+        -45deg,
+        #facc15 0px,
+        #facc15 18px,
+        #09090b 18px,
+        #09090b 36px
+      );
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 25px rgba(250, 204, 21, 0.25);
+    }
+
+    .caution-tape-marquee {
+      display: flex;
+      width: max-content;
+      animation: cautionScroll 22s linear infinite;
     }
   </style>
 </head>
@@ -383,32 +410,81 @@
         <div>
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/20 mb-3">
             <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-pulse"></span>
-            <span class="font-mono text-[11px] uppercase tracking-[0.2em] text-fuchsia-200/90">Official Merch Drop</span>
+            <span class="font-mono text-[11px] uppercase tracking-[0.2em] text-fuchsia-200/90">???</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-fuchsia-200 to-pink-300 bg-clip-text text-transparent">
-            raveyn's Store
+            ???
           </h1>
           <p class="mt-1.5 text-xs sm:text-sm text-zinc-400">
-            Made-to-order pieces shipped worldwide. Checkout with Cash App Pay, Apple Pay, or Card.
+            ???
           </p>
         </div>
 
         <!-- Category Filter Pills -->
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" data-merch-filter="all" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">All</button>
-          <button type="button" data-merch-filter="hoodies" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">Hoodies</button>
-          <button type="button" data-merch-filter="tees" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">Tees</button>
-          <button type="button" data-merch-filter="accessories" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">Accessories</button>
+          <button type="button" data-merch-filter="all" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">???</button>
+          <button type="button" data-merch-filter="hoodies" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">???</button>
+          <button type="button" data-merch-filter="tees" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">???</button>
+          <button type="button" data-merch-filter="accessories" class="px-3 py-1.5 rounded-xl text-xs font-mono border transition-all cursor-pointer">???</button>
         </div>
       </div>
 
-      <!-- Merch Product Grid -->
+      <!-- Merch Product Grid (Populated with ??? slots & live countdown timers by js/merch.js) -->
       <div id="merchGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
       <!-- Store Footer Note -->
       <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-zinc-500">
-        <span>✦ All items printed on demand · 5–10 business days delivery</span>
-        <span class="text-fuchsia-300/80">Powered by Stripe &amp; Cash App Pay</span>
+        <span>???</span>
+        <span class="text-fuchsia-300/80">???</span>
+      </div>
+
+      <!-- COMING SOON CAUTION TAPE OVERLAY -->
+      <div
+        id="merchComingSoonOverlay"
+        aria-label="Merch coming soon"
+        class="absolute inset-0 z-20 flex items-center justify-center bg-[#07050c]/60 backdrop-blur-[3px] select-none overflow-hidden"
+      >
+        <!-- Diagonal Caution Tape Strip #1 (Top-Left to Bottom-Right) -->
+        <div aria-hidden="true" class="caution-tape-bar absolute w-[165%] py-2 -rotate-12 border-y-2 border-yellow-300/90 overflow-hidden">
+          <div class="caution-tape-marquee">
+            <span class="px-3 py-0.5 bg-zinc-950/90 font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.28em] text-yellow-300 whitespace-nowrap">
+              ⚠ COMING SOON ✦ ??? ✦ DO NOT CROSS ✦ RAVEYN'S CLUB ✦ COMING SOON ✦ ??? ✦ DO NOT CROSS ✦ RAVEYN'S CLUB ✦&nbsp;
+            </span>
+            <span class="px-3 py-0.5 bg-zinc-950/90 font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.28em] text-yellow-300 whitespace-nowrap">
+              ⚠ COMING SOON ✦ ??? ✦ DO NOT CROSS ✦ RAVEYN'S CLUB ✦ COMING SOON ✦ ??? ✦ DO NOT CROSS ✦ RAVEYN'S CLUB ✦&nbsp;
+            </span>
+          </div>
+        </div>
+
+        <!-- Diagonal Caution Tape Strip #2 (Bottom-Left to Top-Right) -->
+        <div aria-hidden="true" class="caution-tape-bar absolute w-[165%] py-2 rotate-12 border-y-2 border-yellow-300/90 overflow-hidden">
+          <div class="caution-tape-marquee" style="animation-direction: reverse;">
+            <span class="px-3 py-0.5 bg-zinc-950/90 font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.28em] text-yellow-300 whitespace-nowrap">
+              ✦ ??? ✦ DROP LOCKED ✦ COMING SOON ✦ RAVEYN'S CLUB ✦ ??? ✦ DROP LOCKED ✦ COMING SOON ✦ RAVEYN'S CLUB ✦&nbsp;
+            </span>
+            <span class="px-3 py-0.5 bg-zinc-950/90 font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.28em] text-yellow-300 whitespace-nowrap">
+              ✦ ??? ✦ DROP LOCKED ✦ COMING SOON ✦ RAVEYN'S CLUB ✦ ??? ✦ DROP LOCKED ✦ COMING SOON ✦ RAVEYN'S CLUB ✦&nbsp;
+            </span>
+          </div>
+        </div>
+
+        <!-- Center Glassmorphic Coming Soon Emblem -->
+        <div class="relative z-10 mx-4 max-w-sm w-full rounded-3xl p-[1px] bg-gradient-to-r from-yellow-400 via-fuchsia-500 to-yellow-400 shadow-2xl shadow-black">
+          <div class="rounded-[23px] bg-[#0b0714]/95 backdrop-blur-xl px-6 py-6 text-center space-y-2.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/15 border border-yellow-300/40">
+              <span class="w-2 h-2 rounded-full bg-yellow-300 animate-ping"></span>
+              <span class="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-yellow-200">
+                ???
+              </span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight uppercase bg-gradient-to-r from-yellow-200 via-white to-fuchsia-300 bg-clip-text text-transparent">
+              Coming Soon
+            </h2>
+            <p class="font-mono text-xs text-zinc-400 tracking-widest">
+              ???
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   </section>

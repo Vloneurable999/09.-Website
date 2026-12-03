@@ -138,49 +138,66 @@ export function getMemberRole(memberId = "", handle = "", dbBadges = []) {
 
 /**
  * OFFICIAL MERCH CATALOG
- * Replace syncVariantId values with your Printful Sync Variant IDs when ready.
+ * Set `dropTimestamp` to an ISO date string (e.g. "2026-12-25T18:00:00Z")
+ * to run a live countdown on each slot, or leave as `null` for `??D : ??H : ??M : ??S`.
  */
 export const MERCH_CATALOG = [
   {
     id: "rvn-hoodie-01",
     category: "hoodies",
-    name: "raveyn's club Sigil Hoodie",
-    description: "Heavyweight 420gsm washed black hoodie with puff-print chrome emblem.",
-    priceCents: 6500,
+    name: "???",
+    description: "???",
+    priceCents: null,
     image: "/assets/Banner.png",
-    tag: "LIMITED DROP",
+    tag: "???",
+    dropTimestamp: "2026-12-25T18:00:00-06:00",
     variants: [
-      { size: "S", syncVariantId: null },
-      { size: "M", syncVariantId: null },
-      { size: "L", syncVariantId: null },
-      { size: "XL", syncVariantId: null },
+      { size: "???", syncVariantId: null },
+      { size: "???", syncVariantId: null },
+      { size: "???", syncVariantId: null },
+      { size: "???", syncVariantId: null },
     ],
   },
   {
     id: "rvn-tee-01",
     category: "tees",
-    name: "4-Point Sparkle Boxy Tee",
-    description: "Oversized vintage-wash tee with distressed fuchsia & purple front print.",
-    priceCents: 3500,
+    name: "???",
+    description: "???",
+    priceCents: null,
     image: "/assets/Banner.png",
-    tag: "NEW",
+    tag: "???",
+    dropTimestamp: "2026-12-25T18:00:00-06:00",
     variants: [
-      { size: "S", syncVariantId: null },
-      { size: "M", syncVariantId: null },
-      { size: "L", syncVariantId: null },
-      { size: "XL", syncVariantId: null },
+      { size: "???", syncVariantId: null },
+      { size: "???", syncVariantId: null },
+      { size: "???", syncVariantId: null },
+      { size: "???", syncVariantId: null },
     ],
   },
   {
     id: "rvn-beanie-01",
     category: "accessories",
-    name: "Club Emblem Knit Beanie",
-    description: "Ribbed black knit beanie with embroidered white feather sigil.",
-    priceCents: 2800,
+    name: "???",
+    description: "???",
+    priceCents: null,
     image: "/assets/Banner.png",
-    tag: "",
+    tag: "???",
+    dropTimestamp: "2027-01-01T18:00:00-06:00",
     variants: [
-      { size: "ONE SIZE", syncVariantId: null },
+      { size: "???", syncVariantId: null },
+    ],
+  },
+  {
+    id: "rvn-mystery-04",
+    category: "accessories",
+    name: "???",
+    description: "???",
+    priceCents: null,
+    image: "/assets/Banner.png",
+    tag: "???",
+    dropTimestamp: null,
+    variants: [
+      { size: "???", syncVariantId: null },
     ],
   },
 ];
