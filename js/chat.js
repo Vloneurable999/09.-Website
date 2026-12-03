@@ -18,6 +18,8 @@ let lastRenderedKey = "";
 let isSending = false;
 let cachedMember = null;
 let chatInitialized = false;
+let savedScrollTop = null;
+let wasPinnedToBottom = true;
 
 /**
  * Safely escapes HTML entities to prevent XSS in chat messages.
@@ -98,6 +100,20 @@ function setChatError(message = "") {
 }
 
 /**
+ * Restores the saved scroll position (or scrolls to bottom) when #chatMessages is visible.
+ */
+function restoreChatScroll() {
+  const container = document.getElementById("chatMessages");
+  if (!container || container.clientHeight === 0) return;
+
+  if (wasPinnedToBottom || savedScrollTop === null) {
+    container.scrollTop = container.scrollHeight;
+  } else {
+    container.scrollTop = savedScrollTop;
+  }
+}
+
+/**
  * Toggles between the active message composer and the logged-out prompt.
  */
 function syncChatAuthUI(explicitMember) {
@@ -138,9 +154,10 @@ function renderMessages(messages, forceScroll = false) {
   if (!forceScroll && renderKey === lastRenderedKey) return;
   lastRenderedKey = renderKey;
 
-  // Check if user is currently scrolled near the bottom before updating
-  const isNearBottom =
-    container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+  const isVisible = container.clientHeight > 0;
+  const isNearBottom = isVisible
+    ? container.scrollHeight - container.scrollTop - container.clientHeight < 80
+    : wasPinnedToBottom;
 
   if (!messages.length) {
     container.innerHTML = `
@@ -207,7 +224,11 @@ function renderMessages(messages, forceScroll = false) {
     .join("");
 
   if (forceScroll || isNearBottom) {
+    wasPinnedToBottom = true;
     container.scrollTop = container.scrollHeight;
+    savedScrollTop = container.scrollTop;
+  } else if (savedScrollTop !== null && isVisible) {
+    container.scrollTop = savedScrollTop;
   }
 }
 
@@ -370,6 +391,32 @@ export function initChat() {
   fetchMessages({ silent: false, forceScroll: true });
   startPolling();
 
+  // Track user scroll position while #chatMessages is visible
+  const messagesContainer = document.getElementById("chatMessages");
+  messagesContainer?.addEventListener("scroll", () => {
+    if (messagesContainer.clientHeight === 0) return;
+    savedScrollTop = messagesContainer.scrollTop;
+    wasPinnedToBottom =
+      messagesContainer.scrollHeight -
+        messagesContainer.scrollTop -
+        messagesContainer.clientHeight <
+      80;
+  });
+
+  // Restore scroll position whenever #chat becomes visible again after page switches
+  if (messagesContainer && typeof IntersectionObserver !== "undefined") {
+    const visibilityObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        requestAnimationFrame(restoreChatScroll);
+      }
+    });
+    visibilityObserver.observe(messagesContainer);
+  }
+
+  window.addEventListener("hashchange", () => {
+    requestAnimationFrame(restoreChatScroll);
+  });
+
   // Form submission
   const chatForm = document.getElementById("chatForm");
   chatForm?.addEventListener("submit", handleChatSubmit);
@@ -408,7 +455,7 @@ export function initChat() {
   // Also sync automatically if the user logs in/out in another browser tab
   window.addEventListener("storage", (event) => {
     if (event.key === STORAGE_KEY) {
-    cachedMember = null;
+      cachedMember = null;
       syncChatAuthUI();
       lastRenderedKey = "";
       fetchMessages({ silent: true, forceScroll: false });
