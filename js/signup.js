@@ -295,12 +295,14 @@ function updateMemberUI() {
 }
 
 /**
- * Switches between dedicated pages: Home ("hub"), Socials ("socials"),
+ * Switches between dedicated pages: Home ("hub"), Merch ("merch"), Socials ("socials"),
  * Club Archive ("archive"), Club Chat ("chat"), and Sign Up / Log In ("signup"/"login").
  */
 function showView(view) {
   const pages = {
     hub: document.getElementById("top"),
+    merch: document.getElementById("merchPage"),
+    "merch-success": document.getElementById("merchSuccessPage"),
     socials: document.getElementById("socialsPage"),
     archive: document.getElementById("vaultPage"),
     chat: document.getElementById("chatPage"),
@@ -317,8 +319,9 @@ function showView(view) {
   });
 
   // Highlight active tab in the top hotbar (desktop & mobile)
+  const navHighlightKey = targetKey === "merch-success" ? "merch" : targetKey;
   document.querySelectorAll("[data-nav-view]").forEach((link) => {
-    const isActive = link.getAttribute("data-nav-view") === targetKey;
+    const isActive = link.getAttribute("data-nav-view") === navHighlightKey;
     link.classList.toggle("text-white", isActive);
     link.classList.toggle("bg-fuchsia-500/20", isActive);
     link.classList.toggle("border-fuchsia-400/40", isActive);
@@ -615,12 +618,14 @@ export function initSignup() {
   bindPasswordToggle("signupPassword", "togglePasswordBtn");
   bindPasswordToggle("loginPassword", "toggleLoginPasswordBtn");
 
-  // Support direct links to #socials, #archive, #chat, #signup, #login, and browser Back button
+  // Support direct links to #merch, #socials, #archive, #chat, #signup, #login, and browser Back button
   const syncRouteFromHash = () => {
     const hash = window.location.hash.replace(/^#/, "").toLowerCase();
     if (
       hash === "signup" ||
       hash === "login" ||
+      hash === "merch" ||
+      hash === "merch-success" ||
       hash === "socials" ||
       hash === "archive" ||
       hash === "vault" ||

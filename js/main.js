@@ -22,7 +22,7 @@ function syncArchiveSubroute() {
   // 2. Fallback: explicitly ensure #vaultPage is visible and other views are hidden
   const vaultPage = document.getElementById("vaultPage");
   if (vaultPage && vaultPage.classList.contains("hidden")) {
-    ["top", "socialsPage", "chatPage", "signupPage"].forEach((id) => {
+    ["top", "merchPage", "merchSuccessPage", "socialsPage", "chatPage", "signupPage"].forEach((id) => {
       document.getElementById(id)?.classList.add("hidden");
     });
     vaultPage.classList.remove("hidden");
@@ -86,7 +86,15 @@ async function bootApp() {
     console.error("Failed to load vault.js:", error);
   }
 
-  // 6. Activate Archive view if opened via a shared #archive/post/<id> link
+  // 6. Load Merch Storefront module independently
+  try {
+    const { initMerch } = await import("./merch.js");
+    initMerch();
+  } catch (error) {
+    console.error("Failed to load merch.js:", error);
+  }
+
+  // 7. Activate Archive view if opened via a shared #archive/post/<id> link
   syncArchiveSubroute();
   window.addEventListener("hashchange", syncArchiveSubroute);
 }

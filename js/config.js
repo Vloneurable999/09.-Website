@@ -8,13 +8,13 @@ export const ARTIST_AVATAR_URL = "/assets/PFP_v1.png";
 export const SHARE_URL = "https://www.raveyns.com";
 
 /**
- * VERCEL + MONGODB AUTH API ENDPOINTS
- * Point to the serverless functions at /api/signup.js and /api/login.js
+ * VERCEL + MONGODB + STRIPE API ENDPOINTS
  */
 export const SIGNUP_API_URL = "/api/signup";
 export const LOGIN_API_URL = "/api/login";
 export const CHAT_API_URL = "/api/chat";
 export const VAULT_API_URL = "/api/vault";
+export const CHECKOUT_API_URL = "/api/checkout";
 
 /**
  * MEMBER ID ROLES & BADGE STYLES
@@ -67,7 +67,6 @@ export const BADGE_PRIORITY = ["artist", "admin", "mod", "vip", "og", "member"];
  * Accepts a single badge key or an array of badge keys.
  * Example: "#RV-0002": ["mod", "og"], "#RV-0003": ["vip", "og"]
  */
-
 export const MEMBER_ID_ROLES = {
   "#RV-0000": ["artist", "og", "member"],
 };
@@ -136,6 +135,55 @@ export function getMemberBadges(memberId = "", dbBadges = [], handle = "") {
 export function getMemberRole(memberId = "", handle = "", dbBadges = []) {
   return getMemberBadges(memberId, dbBadges, handle)[0];
 }
+
+/**
+ * OFFICIAL MERCH CATALOG
+ * Replace syncVariantId values with your Printful Sync Variant IDs when ready.
+ */
+export const MERCH_CATALOG = [
+  {
+    id: "rvn-hoodie-01",
+    category: "hoodies",
+    name: "raveyn's club Sigil Hoodie",
+    description: "Heavyweight 420gsm washed black hoodie with puff-print chrome emblem.",
+    priceCents: 6500,
+    image: "/assets/Banner.png",
+    tag: "LIMITED DROP",
+    variants: [
+      { size: "S", syncVariantId: null },
+      { size: "M", syncVariantId: null },
+      { size: "L", syncVariantId: null },
+      { size: "XL", syncVariantId: null },
+    ],
+  },
+  {
+    id: "rvn-tee-01",
+    category: "tees",
+    name: "4-Point Sparkle Boxy Tee",
+    description: "Oversized vintage-wash tee with distressed fuchsia & purple front print.",
+    priceCents: 3500,
+    image: "/assets/Banner.png",
+    tag: "NEW",
+    variants: [
+      { size: "S", syncVariantId: null },
+      { size: "M", syncVariantId: null },
+      { size: "L", syncVariantId: null },
+      { size: "XL", syncVariantId: null },
+    ],
+  },
+  {
+    id: "rvn-beanie-01",
+    category: "accessories",
+    name: "Club Emblem Knit Beanie",
+    description: "Ribbed black knit beanie with embroidered white feather sigil.",
+    priceCents: 2800,
+    image: "/assets/Banner.png",
+    tag: "",
+    variants: [
+      { size: "ONE SIZE", syncVariantId: null },
+    ],
+  },
+];
 
 /**
  * STREAMING PLATFORMS & SOCIAL CHANNELS
