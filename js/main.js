@@ -2,7 +2,7 @@
  * ============================================================================
  * js/main.js — APPLICATION ENTRY POINT
  * Boots each module independently so an error in one file never blocks others.
- * Manages a smooth animated page loader across initial boot & view switches.
+ * Manages the animated page loader on initial boot & returning to Artist Hub.
  * ============================================================================
  */
 
@@ -155,6 +155,14 @@ function getActivePageContainer() {
 }
 
 /**
+ * Checks whether the Artist Hub (#top) is currently visible.
+ */
+function isArtistHubVisible() {
+  const topEl = document.getElementById("top");
+  return Boolean(topEl && !topEl.classList.contains("hidden") && topEl.offsetParent !== null);
+}
+
+/**
  * Waits for all <img>, <video>, and <iframe> elements inside the active view
  * (plus web fonts on initial boot) to finish loading before hiding the overlay.
  */
@@ -292,20 +300,30 @@ async function bootApp() {
   const yearEl = document.getElementById("currentYear");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-  // Trigger loader on nav button clicks, hash changes, or custom view-change events
+  // Only show the loader when returning back to the Artist Hub (#top)
   document.addEventListener("click", (event) => {
     const navTrigger = event.target.closest("[data-nav-view]");
-    if (navTrigger) {
+    if (!navTrigger) return;
+
+    const targetView = (navTrigger.getAttribute("data-nav-view") || "").toLowerCase();
+    if ((targetView === "hub" || targetView === "home" || targetView === "top") && !isArtistHubVisible()) {
       triggerPageLoader({ minDurationMs: 240, maxTimeoutMs: 2000 });
     }
   });
 
   window.addEventListener("hashchange", () => {
-    triggerPageLoader({ minDurationMs: 240, maxTimeoutMs: 2000 });
+    const hash = (window.location.hash || "").toLowerCase();
+    const isHubHash = hash === "" || hash === "#" || hash === "#top" || hash === "#hub";
+    if (isHubHash && !isArtistHubVisible()) {
+      triggerPageLoader({ minDurationMs: 240, maxTimeoutMs: 2000 });
+    }
   });
 
-  window.addEventListener("raveyns:view-changed", () => {
-    triggerPageLoader({ minDurationMs: 240, maxTimeoutMs: 2000 });
+  window.addEventListener("raveyns:view-changed", (event) => {
+    const view = String(event.detail?.view || "").toLowerCase();
+    if ((view === "hub" || view === "home" || view === "top") && !isArtistHubVisible()) {
+      triggerPageLoader({ minDurationMs: 240, maxTimeoutMs: 2000 });
+    }
   });
 
   // 1. Load Music & Socials cards first so they always render
