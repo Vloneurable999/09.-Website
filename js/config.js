@@ -20,7 +20,7 @@ export const CHECKOUT_API_URL = "/api/checkout";
  * MAIN MERCH DROP COUNTDOWN TARGET (Used by the Home Page "MERCH DROP IN" banner)
  * Set to an ISO date string (e.g. "2026-12-25T18:00:00-06:00") or null.
  */
-export const MERCH_DROP_TIMESTAMP = "2026-12-25T18:00:00-06:00";
+export const MERCH_DROP_TIMESTAMP = "2026-12-7T18:00:00-06:00";
 
 /**
  * MEMBER ID ROLES & BADGE STYLES
@@ -156,7 +156,7 @@ export const MERCH_CATALOG = [
     priceCents: null,
     image: "/assets/Banner.png",
     tag: "???",
-    dropTimestamp: "2026-12-25T18:00:00-06:00",
+    dropTimestamp: "2026-12-7T18:00:00-06:00",
     variants: [
       { size: "???", syncVariantId: null },
       { size: "???", syncVariantId: null },
@@ -172,7 +172,7 @@ export const MERCH_CATALOG = [
     priceCents: null,
     image: "/assets/Banner.png",
     tag: "???",
-    dropTimestamp: "2026-12-25T18:00:00-06:00",
+    dropTimestamp: "2026-12-7T18:00:00-06:00",
     variants: [
       { size: "???", syncVariantId: null },
       { size: "???", syncVariantId: null },
@@ -188,7 +188,7 @@ export const MERCH_CATALOG = [
     priceCents: null,
     image: "/assets/Banner.png",
     tag: "???",
-    dropTimestamp: "2027-01-01T18:00:00-06:00",
+    dropTimestamp: "2026-12-7T18:00:00-06:00",
     variants: [
       { size: "???", syncVariantId: null },
     ],
