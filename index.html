@@ -85,6 +85,38 @@
       display: none !important;
     }
 
+    /* Animated Merch Drop Banner Glow & Shimmer */
+    @keyframes dropBorderFlow {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    @keyframes dropShimmerSweep {
+      0% {
+        transform: translateX(-120%) skewX(-18deg);
+      }
+      100% {
+        transform: translateX(260%) skewX(-18deg);
+      }
+    }
+
+    .merch-drop-border {
+      background: linear-gradient(110deg, #9333ea, #ec4899, #facc15, #d946ef, #9333ea);
+      background-size: 300% 300%;
+      animation: dropBorderFlow 5s ease infinite;
+    }
+
+    .merch-drop-shimmer {
+      animation: dropShimmerSweep 3.8s ease-in-out infinite;
+    }
+
     /* Caution Tape Styling for Merch Coming Soon Overlay */
     @keyframes cautionScroll {
       0% {
@@ -217,6 +249,47 @@
 
   <!-- Main Content Container (HOME PAGE) -->
   <main id="top" class="max-w-4xl mx-auto px-4 pt-8 pb-20">
+    <!-- Animated Merch Drop Countdown Banner -->
+    <a
+      id="merchDropBanner"
+      href="#merch"
+      data-nav-view="merch"
+      class="group block relative overflow-hidden rounded-2xl p-[1.5px] merch-drop-border shadow-neon-pink mb-6 active:scale-[0.995] transition-transform cursor-pointer"
+    >
+      <div class="relative overflow-hidden rounded-[14.5px] bg-[#0b0614]/95 backdrop-blur-xl px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <!-- Animated Light Sweep -->
+        <div
+          aria-hidden="true"
+          class="merch-drop-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-fuchsia-400/15 to-transparent"
+        ></div>
+
+        <div class="relative z-10 flex items-center gap-2.5 text-center sm:text-left">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-yellow-400/15 text-yellow-300 border border-yellow-300/40">
+            <span class="w-1.5 h-1.5 rounded-full bg-yellow-300 animate-ping"></span>
+            DROP ✦
+          </span>
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-[0.22em] bg-gradient-to-r from-yellow-200 via-white to-fuchsia-300 bg-clip-text text-transparent">
+            MERCH DROP IN
+          </span>
+        </div>
+
+        <div class="relative z-10 flex items-center gap-2.5">
+          <div class="px-3.5 py-1.5 rounded-xl bg-zinc-950/90 border border-fuchsia-400/35 shadow-inner">
+            <span
+              id="homeMerchDropTimer"
+              class="font-mono text-xs sm:text-sm font-bold tracking-widest text-fuchsia-200"
+            >
+              --D : --H : --M : --S
+            </span>
+          </div>
+          <span class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-mono font-semibold text-white bg-fuchsia-500/20 border border-fuchsia-400/40 group-hover:bg-fuchsia-500/30 transition-colors">
+            <span>Preview</span>
+            <span aria-hidden="true">→</span>
+          </span>
+        </div>
+      </div>
+    </a>
+
     <!-- Limited-Time OG Badge Promo Banner (Auto-hides when signed in or after Dec 1st) -->
     <div id="ogPromoBanner" class="relative overflow-hidden rounded-2xl p-[1px] bg-gradient-to-r from-purple-500/60 via-fuchsia-400/70 to-pink-500/60 shadow-neon-purple mb-10">
       <div class="rounded-[15px] bg-[#0c0716]/95 backdrop-blur-xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">

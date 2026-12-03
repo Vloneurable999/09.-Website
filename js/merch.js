@@ -2,10 +2,10 @@
  * ============================================================================
  * js/merch.js — OFFICIAL MERCH STOREFRONT MODULE
  * Renders mystery ??? slots with live countdown timers behind the Coming Soon
- * caution tape overlay.
+ * caution tape overlay, plus the animated MERCH DROP IN banner on the home page.
  * ============================================================================
  */
-import { MERCH_CATALOG, CHECKOUT_API_URL } from "./config.js";
+import { MERCH_CATALOG, MERCH_DROP_TIMESTAMP, CHECKOUT_API_URL } from "./config.js";
 import { showToast } from "./ui.js";
 
 const selectedSizes = new Map();
@@ -42,6 +42,11 @@ function formatCountdown(targetTimestamp) {
 }
 
 function updateAllTimers() {
+  const homeBannerTimer = document.getElementById("homeMerchDropTimer");
+  if (homeBannerTimer) {
+    homeBannerTimer.textContent = formatCountdown(MERCH_DROP_TIMESTAMP);
+  }
+
   document.querySelectorAll("[data-merch-timer]").forEach((el) => {
     const target = el.getAttribute("data-merch-timer") || "";
     el.textContent = formatCountdown(target || null);
@@ -170,18 +175,19 @@ function renderMerchGrid() {
 }
 
 export function initMerch() {
-  const grid = document.getElementById("merchGrid");
-  if (!grid) return;
-
   MERCH_CATALOG.forEach((item) => {
     selectedSizes.set(item.id, 0);
   });
 
   updateFilterPills();
   renderMerchGrid();
+  updateAllTimers();
 
   if (countdownInterval) clearInterval(countdownInterval);
   countdownInterval = setInterval(updateAllTimers, 1000);
+
+  const grid = document.getElementById("merchGrid");
+  if (!grid) return;
 
   document.querySelectorAll("[data-merch-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {

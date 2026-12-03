@@ -17,6 +17,12 @@ export const VAULT_API_URL = "/api/vault";
 export const CHECKOUT_API_URL = "/api/checkout";
 
 /**
+ * MAIN MERCH DROP COUNTDOWN TARGET (Used by the Home Page "MERCH DROP IN" banner)
+ * Set to an ISO date string (e.g. "2026-12-25T18:00:00-06:00") or null.
+ */
+export const MERCH_DROP_TIMESTAMP = "2026-12-25T18:00:00-06:00";
+
+/**
  * MEMBER ID ROLES & BADGE STYLES
  * Assign custom roles to specific Member IDs in MEMBER_ID_ROLES below.
  */
