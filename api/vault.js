@@ -8,10 +8,8 @@
  * - POST /api/vault { action: "init" | "chunk" | "complete" | "delete" } -> Artist only
  * ============================================================================
  */
-import { MongoClient, ObjectId, Binary } from "mongodb";
-
-const MONGODB_URI = process.env.MONGODB_URI;
-const MONGODB_DB = process.env.MONGODB_DB || "raveyns_club";
+import { ObjectId, Binary } from "mongodb";
+import { getDb } from "./_db.js";
 
 const USER_AGENT_BOTS = /discordbot|twitterbot|slackbot|facebookexternalhit|whatsapp|telegrambot/i;
 
@@ -19,26 +17,6 @@ const ALLOWED_CATEGORIES = new Set(["demo", "snippet", "teaser"]);
 const ALLOWED_EMOJIS = new Set(["🔥", "💜", "🤯", "😭", "✨", "🔁"]);
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB max video size
 const MAX_RANGE_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MB max per 206 stream response (Vercel safe)
-
-/**
- * Reuse the MongoDB connection across warm Vercel serverless invocations.
- */
-async function getDatabase() {
-  if (!MONGODB_URI) {
-    throw new Error("MONGODB_URI environment variable is not set in Vercel.");
-  }
-
-  if (!globalThis._mongoClientPromise) {
-    const client = new MongoClient(MONGODB_URI);
-    globalThis._mongoClientPromise = client.connect().catch((err) => {
-      globalThis._mongoClientPromise = null;
-      throw err;
-    });
-  }
-
-  const client = await globalThis._mongoClientPromise;
-  return client.db(MONGODB_DB);
-}
 
 /**
  * Looks up a verified club member by memberId or email.
@@ -119,12 +97,15 @@ function toNodeBuffer(data) {
 
 export default async function handler(req, res) {
   try {
-    const db = await getDatabase();
+    const db = await getDb();
     const vaultItems = db.collection("vault_items");
     const vaultChunks = db.collection("vault_chunks");
     const userAgent = req.headers["user-agent"] || "";
 
     if (req.method === "GET" && req.query.postId && USER_AGENT_BOTS.test(userAgent)) {
+      if (!ObjectId.isValid(req.query.postId)) {
+        return res.status(400).send("Invalid post ID");
+      }
       const post = await vaultItems.findOne({ _id: new ObjectId(req.query.postId) });
       if (!post) return res.status(404).send("Post not found");
 
@@ -133,9 +114,9 @@ export default async function handler(req, res) {
         <html>
           <head>
             <meta property="og:title" content="${post.title}" />
-            <meta property="og:description" content="${post.caption || 'Unreleased drop'}" />
-            <meta property="og:image" content="https://yourdomain.com/previews/${post._id}.jpg" />
-            <meta property="og:video" content="https://yourdomain.com/api/vault?stream=${post._id}" />
+            <meta property="og:description" content="${post.caption || "Unreleased drop"}" />
+            <meta property="og:image" content="https://www.raveyns.com/previews/${post._id}.jpg" />
+            <meta property="og:video" content="https://www.raveyns.com/api/vault?stream=${post._id}" />
             <meta property="og:video:type" content="video/mp4" />
           </head>
           <body><h1>${post.title}</h1></body>
@@ -240,14 +221,16 @@ export default async function handler(req, res) {
         .limit(50)
         .toArray();
 
-      const items = docs.map((doc) => {
-        try {
-          return formatVaultItem(doc, member.memberId);
-        } catch (fmtErr) {
-          console.error("Error formatting vault doc:", fmtErr);
-          return null;
-        }
-      }).filter(Boolean);
+      const items = docs
+        .map((doc) => {
+          try {
+            return formatVaultItem(doc, member.memberId);
+          } catch (fmtErr) {
+            console.error("Error formatting vault doc:", fmtErr);
+            return null;
+          }
+        })
+        .filter(Boolean);
 
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ items });

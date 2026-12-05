@@ -5,10 +5,8 @@
  * (verify club member and save a new message to MongoDB).
  * ============================================================================
  */
-import { MongoClient } from "mongodb";
+import { getDb } from "./_db.js";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-const MONGODB_DB = process.env.MONGODB_DB || "raveyns_club";
 const MAX_MESSAGE_LENGTH = 400;
 const FETCH_LIMIT = 50;
 const OG_PROMO_CUTOFF = new Date("2026-12-01T23:59:59-06:00");
@@ -143,29 +141,9 @@ async function migrateLegacyData(db) {
   globalThis._raveynsMemberDataMigratedV2 = true;
 }
 
-/**
- * Reuse the MongoDB connection across warm Vercel serverless invocations.
- */
-async function getDatabase() {
-  if (!MONGODB_URI) {
-    throw new Error("MONGODB_URI environment variable is not set in Vercel.");
-  }
-
-  if (!globalThis._mongoClientPromise) {
-    const client = new MongoClient(MONGODB_URI);
-    globalThis._mongoClientPromise = client.connect().catch((err) => {
-      globalThis._mongoClientPromise = null;
-      throw err;
-    });
-  }
-
-  const client = await globalThis._mongoClientPromise;
-  return client.db(MONGODB_DB);
-}
-
 export default async function handler(req, res) {
   try {
-    const db = await getDatabase();
+    const db = await getDb();
     try {
       await migrateLegacyData(db);
     } catch (migrationError) {

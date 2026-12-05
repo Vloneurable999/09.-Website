@@ -6,34 +6,11 @@
  * members to MongoDB.
  * ============================================================================
  */
-import { MongoClient } from "mongodb";
 import crypto from "crypto";
+import { getDb } from "./_db.js";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-const MONGODB_DB = process.env.MONGODB_DB || "raveyns_club";
 // Anyone who signs up on or before Dec 1, 2026 (11:59:59 PM CST) gets the OG badge
 const OG_PROMO_CUTOFF = new Date("2026-12-01T23:59:59-06:00");
-
-/**
- * Reuse the MongoDB connection across warm Vercel serverless invocations
- * to stay well within MongoDB Atlas free-tier connection limits.
- */
-async function getDatabase() {
-  if (!MONGODB_URI) {
-    throw new Error("MONGODB_URI environment variable is not set in Vercel.");
-  }
-
-  if (!globalThis._mongoClientPromise) {
-    const client = new MongoClient(MONGODB_URI);
-    globalThis._mongoClientPromise = client.connect().catch((err) => {
-      globalThis._mongoClientPromise = null;
-      throw err;
-    });
-  }
-
-  const client = await globalThis._mongoClientPromise;
-  return client.db(MONGODB_DB);
-}
 
 /**
  * Securely hashes a password using a random 16-byte salt and scrypt.
@@ -73,7 +50,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Please enter a valid username." });
     }
 
-    const db = await getDatabase();
+    const db = await getDb();
     const members = db.collection("members");
 
     // Prevent duplicate signups with the same username (case-insensitive, with or without @)
@@ -96,9 +73,9 @@ export default async function handler(req, res) {
     const now = new Date();
     const lowerHandle = formattedHandle.toLowerCase();
     const collectedBadges = [];
-    
+
     // if (passNumber === 1 || lowerHandle === "@raveyn" || lowerHandle === "@itsraveyn") {
-      // collectedBadges.push("artist");
+    //   collectedBadges.push("artist");
     // }
 
     if (now <= OG_PROMO_CUTOFF) {
