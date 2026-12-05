@@ -8,12 +8,12 @@ export const ARTIST_AVATAR_URL = "/assets/PFP_v1.png";
 export const SHARE_URL = "https://www.raveyns.com";
 
 /**
- * VERCEL + MONGODB + FOURTHWALL API ENDPOINTS
+ * VERCEL + MONGODB + FOURTHWALL + STRIPE API ENDPOINTS
  */
 export const SIGNUP_API_URL = "/api/signup";
 export const LOGIN_API_URL = "/api/login";
 export const FOURTHWALL_API_URL = "/api/fourthwall";
-export const CHECKOUT_API_URL = "/api/fourthwall";
+export const CHECKOUT_API_URL = "/api/checkout";
 
 /**
  * OFFICIAL FOURTHWALL STOREFRONT URL
@@ -28,69 +28,49 @@ export const MERCH_DROP_TIMESTAMP = null;
 
 /**
  * MEMBER ID ROLES & BADGE STYLES
- * Assign custom roles to specific Member IDs in MEMBER_ID_ROLES below.
  */
 export const MEMBER_ROLES = {
   artist: {
     label: "raveyn",
     badgeClass: "bg-pink-500/20 text-pink-200 border-pink-400/40",
   },
-
   florian: {
     label: "florian",
     badgeClass: "bg-pink-500/20 text-pink-200 border-pink-400/40",
   },
-
   admin: {
     label: "ADMIN",
     badgeClass: "bg-rose-500/20 text-rose-200 border-rose-400/40",
   },
-
   mod: {
     label: "MOD",
     badgeClass: "bg-cyan-500/20 text-cyan-200 border-cyan-400/40",
   },
-
   vip: {
     label: "VIP",
     badgeClass: "bg-amber-500/20 text-amber-200 border-amber-400/40",
   },
-
   og: {
     label: "OG",
     badgeClass: "bg-purple-500/20 text-purple-200 border-purple-400/40",
   },
-
   member: {
     label: "CLUB MEMBER",
     badgeClass: "bg-white/[0.06] text-zinc-300 border-white/15",
   },
 };
 
-/**
- * Display priority order when stacking multiple badges.
- */
 export const BADGE_PRIORITY = ["artist", "admin", "mod", "vip", "og", "member"];
 
-/**
- * Map specific Member IDs to one or more stacked badges here.
- * Accepts a single badge key or an array of badge keys.
- * Example: "#RV-0002": ["mod", "og"], "#RV-0003": ["vip", "og"]
- */
 export const MEMBER_ID_ROLES = {
   "#RV-0000": ["artist", "og", "member"],
 };
 
-/**
- * Resolves ALL collected badges for a member (stacking config overrides,
- * MongoDB badges array, legacy single role, and artist handle checks).
- */
 export function getMemberBadges(memberId = "", dbBadges = [], handle = "") {
   const normalizedId = String(memberId || "").trim().toUpperCase();
   const normalizedHandle = String(handle || "").trim().toLowerCase();
   const badgeSet = new Set();
 
-  // 1. Add badges assigned to this Member ID in MEMBER_ID_ROLES
   const idOverride = MEMBER_ID_ROLES[normalizedId];
   if (Array.isArray(idOverride)) {
     idOverride.forEach((b) => {
@@ -101,7 +81,6 @@ export function getMemberBadges(memberId = "", dbBadges = [], handle = "") {
     badgeSet.add(idOverride.toLowerCase());
   }
 
-  // 2. Add Artist badge automatically for raveyn's official handles or #RV-0001
   const numMatch = normalizedId.match(/^#RV-(\d+)$/);
   const passNumber = numMatch ? parseInt(numMatch[1], 10) : 0;
 
@@ -119,7 +98,6 @@ export function getMemberBadges(memberId = "", dbBadges = [], handle = "") {
     badgeSet.add("member");
   }
 
-  // 3. Add all collected badges stored in MongoDB (badges array)
   if (Array.isArray(dbBadges)) {
     dbBadges.forEach((b) => {
       const key = String(b || "").trim().toLowerCase();
@@ -127,7 +105,6 @@ export function getMemberBadges(memberId = "", dbBadges = [], handle = "") {
     });
   }
 
-  // Sort badges by priority so higher-tier badges always appear first
   const sortedKeys = [...badgeSet].sort((a, b) => {
     const idxA = BADGE_PRIORITY.indexOf(a);
     const idxB = BADGE_PRIORITY.indexOf(b);
@@ -137,9 +114,6 @@ export function getMemberBadges(memberId = "", dbBadges = [], handle = "") {
   return sortedKeys.map((key) => ({ key, ...MEMBER_ROLES[key] }));
 }
 
-/**
- * Returns the primary (highest-priority) badge for backwards compatibility.
- */
 export function getMemberRole(memberId = "", handle = "", dbBadges = []) {
   return getMemberBadges(memberId, dbBadges, handle)[0];
 }
@@ -156,7 +130,6 @@ export const MERCH_CATALOG = [
     priceCents: 5999,
     image: "/assets/merch/raveyn-hoodie.png",
     tag: "APPAREL",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-hoodie",
     sizes: ["S", "M", "L", "XL", "2XL"],
   },
   {
@@ -167,7 +140,6 @@ export const MERCH_CATALOG = [
     priceCents: 2999,
     image: "/assets/merch/raveyn-t-shirt.png",
     tag: "APPAREL",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-t-shirt",
     sizes: ["S", "M", "L", "XL", "2XL", "3XL"],
   },
   {
@@ -178,7 +150,6 @@ export const MERCH_CATALOG = [
     priceCents: 2499,
     image: "/assets/merch/raveyn-snapback.png",
     tag: "HEADWEAR",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-snapback",
     sizes: ["One Size"],
   },
   {
@@ -189,7 +160,6 @@ export const MERCH_CATALOG = [
     priceCents: 1899,
     image: "/assets/merch/raveyn-cuffed-beanie.png",
     tag: "HEADWEAR",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-cuffed-beanie",
     sizes: ["One Size"],
   },
   {
@@ -200,7 +170,6 @@ export const MERCH_CATALOG = [
     priceCents: 1799,
     image: "/assets/merch/raveyn-beanie.png",
     tag: "HEADWEAR",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-beanie",
     sizes: ["One Size"],
   },
   {
@@ -211,7 +180,6 @@ export const MERCH_CATALOG = [
     priceCents: 1599,
     image: "/assets/merch/raveyn-trucker-hat.png",
     tag: "HEADWEAR",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-trucker-hat",
     sizes: ["One Size"],
   },
   {
@@ -222,7 +190,6 @@ export const MERCH_CATALOG = [
     priceCents: 1399,
     image: "/assets/merch/raveyn-mouse-pad.png",
     tag: "DESK",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-mouse-pad",
     sizes: ["8.7\" × 7.1\""],
   },
   {
@@ -233,7 +200,6 @@ export const MERCH_CATALOG = [
     priceCents: 599,
     image: "/assets/merch/raveyn-logo-sticker.png",
     tag: "STICKER",
-    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-logo-sticker",
     sizes: ["5.5\" × 5.5\""],
   },
 ];

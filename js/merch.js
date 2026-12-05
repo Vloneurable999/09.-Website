@@ -1,15 +1,14 @@
 /**
  * ============================================================================
  * js/merch.js — OFFICIAL MERCH STOREFRONT MODULE
- * Syncs live Fourthwall products (images, prices, variants) via /api/fourthwall
- * and sends customers straight to hosted Stripe/card checkout on click.
+ * Syncs live Fourthwall product images, prices & sizes via /api/fourthwall,
+ * and opens a Stripe Checkout page directly on click (never redirects to Fourthwall).
  * ============================================================================
  */
 import {
   MERCH_CATALOG,
   FOURTHWALL_API_URL,
   CHECKOUT_API_URL,
-  FOURTHWALL_SHOP_URL,
 } from "./config.js";
 import { showToast } from "./ui.js";
 
@@ -114,11 +113,11 @@ function renderMerchGrid() {
       return `
         <article class="group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 hover:border-fuchsia-400/40 hover:shadow-neon-purple transition-all flex flex-col justify-between p-2.5 sm:p-4 space-y-2.5 sm:space-y-3.5">
           <div class="space-y-2 sm:space-y-3">
-            <!-- Clickable Product Image -> Instant Checkout -->
+            <!-- Clickable Product Image -> Instant Stripe Checkout -->
             <button
               type="button"
               data-merch-buy="${item.id}"
-              aria-label="Buy ${item.name}"
+              aria-label="Buy ${item.name} via Stripe"
               class="relative block w-full aspect-square rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-950/90 border border-white/10 group-hover:border-fuchsia-400/30 transition-colors cursor-pointer text-left"
             >
               <img
@@ -151,7 +150,7 @@ function renderMerchGrid() {
             </div>
           </div>
 
-          <!-- Size Selector & Direct Checkout Trigger -->
+          <!-- Size Selector & Direct Stripe Checkout Button -->
           <div class="space-y-2 sm:space-y-3 pt-2 sm:pt-3 border-t border-white/10">
             <div class="flex items-center justify-between gap-1">
               <span class="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-500 shrink-0">Size</span>
@@ -198,48 +197,52 @@ async function syncFourthwallProducts() {
   }
 }
 
-async function startCheckout(item, triggerBtn) {
+async function startStripeCheckout(item, triggerBtn) {
   const variants = Array.isArray(item.variants) ? item.variants : [];
   const variantIdx = selectedVariants.get(item.id) ?? 0;
   const chosenVariant = variants[variantIdx] || variants[0];
 
-  // If live Fourthwall variant ID is available, create a direct checkout session
-  if (chosenVariant?.id) {
-    const originalHtml = triggerBtn ? triggerBtn.innerHTML : "";
-    if (triggerBtn) {
-      triggerBtn.disabled = true;
-      triggerBtn.textContent = "Opening Checkout...";
-    }
+  const sizeLabel = chosenVariant?.size || (item.sizes && item.sizes[0]) || "One Size";
+  const priceCents = chosenVariant?.priceCents ?? item.priceCents;
 
-    try {
-      const res = await fetch(CHECKOUT_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          variantId: chosenVariant.id,
-          quantity: 1,
-          currency: item.currency || "USD",
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || "Unable to launch checkout.");
-      }
-
-      window.location.href = data.url;
-      return;
-    } catch (err) {
-      showToast(err.message || "Redirecting to store...");
-      if (triggerBtn) {
-        triggerBtn.disabled = false;
-        triggerBtn.innerHTML = originalHtml;
-      }
+  const originalHtml = triggerBtn ? triggerBtn.innerHTML : "";
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    if (triggerBtn.tagName === "BUTTON" && !triggerBtn.querySelector("img")) {
+      triggerBtn.textContent = "Opening Stripe...";
     }
   }
 
-  // Fallback to direct Fourthwall product page if variant ID isn't loaded yet
-  window.location.href = item.productUrl || FOURTHWALL_SHOP_URL;
+  try {
+    const res = await fetch(CHECKOUT_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        productId: item.id,
+        variantId: chosenVariant?.id || "",
+        name: item.name,
+        size: sizeLabel,
+        priceCents,
+        currency: item.currency || "usd",
+        image: item.image,
+        quantity: 1,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || "Unable to open Stripe Checkout.");
+    }
+
+    // Redirect directly to checkout.stripe.com (never to Fourthwall)
+    window.location.href = data.url;
+  } catch (err) {
+    showToast(err.message || "Stripe checkout error. Please try again.");
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.innerHTML = originalHtml;
+    }
+  }
 }
 
 export function initMerch() {
@@ -278,7 +281,7 @@ export function initMerch() {
       const item = liveCatalog.find((m) => String(m.id) === String(itemId));
       if (!item) return;
 
-      await startCheckout(item, buyBtn);
+      await startStripeCheckout(item, buyBtn);
     }
   });
 }
