@@ -18,7 +18,7 @@ export const CHECKOUT_API_URL = "/api/fourthwall";
 /**
  * OFFICIAL FOURTHWALL STOREFRONT URL
  */
-export const FOURTHWALL_SHOP_URL = "https://raveyn-shop.fourthwall.com";
+export const FOURTHWALL_SHOP_URL = "https://shop.raveyns.com";
 
 /**
  * MAIN MERCH DROP COUNTDOWN TARGET (Used by the Home Page "MERCH DROP IN" banner)
