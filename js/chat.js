@@ -367,10 +367,15 @@ async function handleChatSubmit(event) {
 /**
  * Starts background polling while the tab is visible.
  */
+function isChatVisible() {
+  const chatPage = document.getElementById("chatPage");
+  return Boolean(chatPage && !chatPage.classList.contains("hidden"));
+}
+
 function startPolling() {
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(() => {
-    if (document.visibilityState === "visible") {
+    if (document.visibilityState === "visible" && isChatVisible()) {
       fetchMessages({ silent: true, forceScroll: false });
     }
   }, POLL_INTERVAL_MS);
@@ -461,6 +466,12 @@ export function initChat() {
       fetchMessages({ silent: true, forceScroll: false });
     }
   });
+
+  window.addEventListener("raveyns:view-changed", (event) => {
+  if (event.detail?.view === "chat") {
+    fetchMessages({ silent: true, forceScroll: true });
+  }
+});
 }
 
 // Auto-boot Club Chat when loaded directly via <script type="module" src="./js/chat.js">
