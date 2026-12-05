@@ -15,10 +15,15 @@ export const LOGIN_API_URL = "/api/login";
 export const CHECKOUT_API_URL = "/api/checkout";
 
 /**
- * MAIN MERCH DROP COUNTDOWN TARGET (Used by the Home Page "MERCH DROP IN" banner)
- * Set to an ISO date string (e.g. "2026-12-25T18:00:00-06:00") or null.
+ * OFFICIAL FOURTHWALL STOREFRONT URL
  */
-export const MERCH_DROP_TIMESTAMP = "2026-12-07T18:00:00-06:00";
+export const FOURTHWALL_SHOP_URL = "https://raveyn-shop.fourthwall.com";
+
+/**
+ * MAIN MERCH DROP COUNTDOWN TARGET (Used by the Home Page "MERCH DROP IN" banner)
+ * Set to null once the store is live.
+ */
+export const MERCH_DROP_TIMESTAMP = null;
 
 /**
  * MEMBER ID ROLES & BADGE STYLES
@@ -141,68 +146,97 @@ export function getMemberRole(memberId = "", handle = "", dbBadges = []) {
 }
 
 /**
- * OFFICIAL MERCH CATALOG
- * Set `dropTimestamp` to an ISO date string (e.g. "2026-12-25T18:00:00Z")
- * to run a live countdown on each slot, or leave as `null` for `??D : ??H : ??M : ??S`.
+ * OFFICIAL MERCH CATALOG (Linked to Fourthwall)
+ * Update `image` paths if you add local product mockups to `/assets/merch/`.
  */
 export const MERCH_CATALOG = [
   {
-    id: "rvn-hoodie-01",
+    id: "raveyn-hoodie",
     category: "hoodies",
-    name: "???",
-    description: "???",
-    priceCents: null,
-    image: "/assets/Banner.png",
-    tag: "???",
-    dropTimestamp: "2026-12-07T18:00:00-06:00",
-    variants: [
-      { size: "???", syncVariantId: null },
-      { size: "???", syncVariantId: null },
-      { size: "???", syncVariantId: null },
-      { size: "???", syncVariantId: null },
-    ],
+    name: "RAVEYN Hoodie",
+    description: "Heavyweight 12 oz relaxed-fit black pullover hoodie.",
+    priceCents: 5999,
+    image: "/assets/merch/raveyn-hoodie.png",
+    tag: "APPAREL",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-hoodie",
+    sizes: ["S", "M", "L", "XL", "2XL"],
   },
   {
-    id: "rvn-tee-01",
+    id: "raveyn-t-shirt",
     category: "tees",
-    name: "???",
-    description: "???",
-    priceCents: null,
-    image: "/assets/Banner.png",
-    tag: "???",
-    dropTimestamp: "2026-12-07T18:00:00-06:00",
-    variants: [
-      { size: "???", syncVariantId: null },
-      { size: "???", syncVariantId: null },
-      { size: "???", syncVariantId: null },
-      { size: "???", syncVariantId: null },
-    ],
+    name: "RAVEYN T-Shirt",
+    description: "Heavyweight 100% combed cotton crewneck black tee.",
+    priceCents: 2999,
+    image: "/assets/merch/raveyn-t-shirt.png",
+    tag: "APPAREL",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-t-shirt",
+    sizes: ["S", "M", "L", "XL", "2XL", "3XL"],
   },
   {
-    id: "rvn-beanie-01",
+    id: "raveyn-snapback",
     category: "accessories",
-    name: "???",
-    description: "???",
-    priceCents: null,
-    image: "/assets/Banner.png",
-    tag: "???",
-    dropTimestamp: "2026-12-07T18:00:00-06:00",
-    variants: [
-      { size: "???", syncVariantId: null },
-    ],
+    name: "RAVEYN Snapback",
+    description: "High-profile black snapback cap with white RAVEYN logo.",
+    priceCents: 2499,
+    image: "/assets/merch/raveyn-snapback.png",
+    tag: "HEADWEAR",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-snapback",
+    sizes: ["One Size"],
   },
   {
-    id: "rvn-mystery-04",
+    id: "raveyn-cuffed-beanie",
     category: "accessories",
-    name: "???",
-    description: "???",
-    priceCents: null,
-    image: "/assets/Banner.png",
-    tag: "???",
-    dropTimestamp: "2026-12-07T18:00:00-06:00",
-    variants: [
-      { size: "???", syncVariantId: null },
-    ],
+    name: "RAVEYN Cuffed Beanie",
+    description: "Embroidered white lettering on a sleek black cuffed knit beanie.",
+    priceCents: 1899,
+    image: "/assets/merch/raveyn-cuffed-beanie.png",
+    tag: "HEADWEAR",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-cuffed-beanie",
+    sizes: ["One Size"],
+  },
+  {
+    id: "raveyn-beanie",
+    category: "accessories",
+    name: "RAVEYN Beanie",
+    description: "Soft cotton-acrylic blend knit beanie in black.",
+    priceCents: 1799,
+    image: "/assets/merch/raveyn-beanie.png",
+    tag: "HEADWEAR",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-beanie",
+    sizes: ["One Size"],
+  },
+  {
+    id: "raveyn-trucker-hat",
+    category: "accessories",
+    name: "RAVEYN Trucker Hat",
+    description: "Black foam front & mesh back trucker hat with hand-drawn graphic.",
+    priceCents: 1599,
+    image: "/assets/merch/raveyn-trucker-hat.png",
+    tag: "HEADWEAR",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-trucker-hat",
+    sizes: ["One Size"],
+  },
+  {
+    id: "raveyn-mouse-pad",
+    category: "accessories",
+    name: "RAVEYN Mouse Pad",
+    description: "8.7\" × 7.1\" raven flight desk pad with natural rubber base.",
+    priceCents: 1399,
+    image: "/assets/merch/raveyn-mouse-pad.png",
+    tag: "DESK",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-mouse-pad",
+    sizes: ["8.7\" × 7.1\""],
+  },
+  {
+    id: "raveyn-logo-sticker",
+    category: "accessories",
+    name: "RAVEYN Logo Sticker",
+    description: "5.5\" × 5.5\" durable high-opacity kiss-cut vinyl sticker.",
+    priceCents: 599,
+    image: "/assets/merch/raveyn-logo-sticker.png",
+    tag: "STICKER",
+    productUrl: "https://raveyn-shop.fourthwall.com/products/raveyn-logo-sticker",
+    sizes: ["5.5\" × 5.5\""],
   },
 ];
 
