@@ -42,15 +42,19 @@ function formatCountdown(targetTimestamp) {
 }
 
 function updateAllTimers() {
+  const merchPage = document.getElementById("merchPage");
   const homeBannerTimer = document.getElementById("homeMerchDropTimer");
+
+  if (merchPage && !merchPage.classList.contains("hidden")) {
+    document.querySelectorAll("[data-merch-timer]").forEach((el) => {
+      const target = el.getAttribute("data-merch-timer") || "";
+      el.textContent = formatCountdown(target || null);
+    });
+  }
+  
   if (homeBannerTimer) {
     homeBannerTimer.textContent = formatCountdown(MERCH_DROP_TIMESTAMP);
   }
-
-  document.querySelectorAll("[data-merch-timer]").forEach((el) => {
-    const target = el.getAttribute("data-merch-timer") || "";
-    el.textContent = formatCountdown(target || null);
-  });
 }
 
 function updateFilterPills() {
