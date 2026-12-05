@@ -11,7 +11,6 @@ const PAGE_CONTAINER_IDS = [
   "merchPage",
   "merchSuccessPage",
   "socialsPage",
-  "chatPage",
   "signupPage",
 ];
 
@@ -318,15 +317,7 @@ async function bootApp() {
     console.error("Failed to load signup.js:", error);
   }
 
-  // 4. Load Club Chat module independently
-  try {
-    const { initChat } = await import("./chat.js");
-    initChat();
-  } catch (error) {
-    console.error("Failed to load chat.js:", error);
-  }
-
-  // 5. Load Merch Storefront module independently
+  // 4. Load Merch Storefront module independently
   try {
     const { initMerch } = await import("./merch.js");
     initMerch();
@@ -334,7 +325,7 @@ async function bootApp() {
     console.error("Failed to load merch.js:", error);
   }
 
-  // 6. Dismiss initial page loader once visible assets & fonts finish loading
+  // 5. Dismiss initial page loader once visible assets & fonts finish loading
   triggerPageLoader({ minDurationMs: 320, maxTimeoutMs: 2600, includeFonts: true });
 }
 
